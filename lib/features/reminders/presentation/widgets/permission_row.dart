@@ -5,8 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dhakkir/features/reminders/domain/reminder_engine.dart';
 import 'package:dhakkir/core/theme/theme.dart';
 
+// Battery comes early: Android allows exact alarms along with it.
 const _about = {
   EnginePermission.notifications: ('الإشعارات', 'ليظهر الذكر على شاشتك.'),
+  EnginePermission.batteryUnrestricted: (
+    'العمل في الخلفية',
+    'حتى لا يوقفه الهاتف لتوفير البطارية.',
+  ),
   EnginePermission.overlay: (
     'الظهور فوق التطبيقات',
     'لتظهر نافذة الذكر وأنت داخل تطبيق آخر.',
@@ -14,10 +19,6 @@ const _about = {
   EnginePermission.exactAlarm: (
     'المواعيد الدقيقة',
     'ليأتي التذكير في وقته لا بعده.',
-  ),
-  EnginePermission.batteryUnrestricted: (
-    'العمل في الخلفية',
-    'حتى لا يوقفه الهاتف لتوفير البطارية.',
   ),
 };
 

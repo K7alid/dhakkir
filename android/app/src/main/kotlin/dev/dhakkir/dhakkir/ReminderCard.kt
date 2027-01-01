@@ -11,7 +11,6 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.AttributeSet
-import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -92,12 +91,7 @@ class ReminderCard private constructor(private val windows: WindowManager, priva
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
                 title = "dhakkir reminder"
             }
-            try {
-                windows.addView(root, params)
-            } catch (e: RuntimeException) { // Permission revoked, or withheld by the vendor.
-                Log.w("dhakkir", "No card: $e")
-                return null
-            }
+            windows.addView(root, params)
             root.card.apply {
                 alpha = 0f
                 translationY = -120 * metrics.density

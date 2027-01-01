@@ -34,7 +34,12 @@ class Delivery(
         current = this
         stayAwake(context)
         sounding = maySound(context)
-        if (showing) card = ReminderCard.show(context, reminder, config.popupSeconds, ::open, ::quietHour, ::finish)
+        if (showing) card = try {
+            ReminderCard.show(context, reminder, config.popupSeconds, ::open, ::quietHour, ::finish)
+        } catch (e: RuntimeException) { // For one, a vendor that grants the permission but blocks the window.
+            Log.w("dhakkir", "No card, using a notification: $e")
+            null
+        }
         notifyUser()
         if (sounding) {
             val hint = AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK

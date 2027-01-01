@@ -41,6 +41,18 @@ class ScheduleTest {
     }
 
     @Test
+    fun `an overdue reminder still goes off unless it is too late`() {
+        val now = time("2027-01-01T10:00:00")
+        val due = time("2027-01-01T09:55:00")
+        val tooOld = time("2027-01-01T09:45:00")
+        for (c in listOf(config("intervalMinutes" to 60), config("mode" to "fixedTimes"))) {
+            assertEquals(due, c.resume(due, now))
+            assertEquals(c.nextFire(now), c.resume(tooOld, now))
+        }
+        assertNull(config("enabled" to false).resume(due, now))
+    }
+
+    @Test
     fun `a plan that a clock change moved into quiet hours is dropped`() {
         val c = config("intervalMinutes" to 30)
         val resumed = c.resume(time("2027-01-01T23:10:00"), time("2027-01-01T22:50:00"))

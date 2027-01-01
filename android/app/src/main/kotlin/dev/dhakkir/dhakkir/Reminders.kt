@@ -9,9 +9,6 @@ import android.util.Log
 object Reminders {
     private const val HOUR = 60 * 60_000L
 
-    /** Ten minutes, plus the most an inexact alarm may lag while the phone is awake. */
-    private const val TOO_LATE = 11 * 60_000L
-
     /** Set while the Flutter UI is alive. */
     var onStatusChanged: (() -> Unit)? = null
 
@@ -42,7 +39,7 @@ object Reminders {
         if (due - now > 1000) return null
         // The next alarm comes first: nothing that goes wrong later may break the chain.
         reschedule(context, maxOf(now, due))
-        return if (now - due > TOO_LATE) null else next(store)
+        return if (Config.isTooLate(due, now)) null else next(store)
     }
 
     /** Hands [reminder] to a foreground service, or calls [otherwise] when Android refuses one. */

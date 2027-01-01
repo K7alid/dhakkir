@@ -42,7 +42,7 @@ class Bridge(
         player.stop()
     }
 
-    fun sendStatus() {
+    private fun sendStatus() {
         if (listening) reminders.invokeMethod("statusChanged", status())
     }
 

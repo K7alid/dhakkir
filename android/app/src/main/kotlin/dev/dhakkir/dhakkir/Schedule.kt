@@ -7,7 +7,7 @@ private const val MINUTE = 60_000L
 
 /**
  * The user's choices and the rules for when the next reminder is due. Mirrors `ReminderConfig` in
- * lib/core/models/reminder_config.dart; both are tested on test/fixtures/schedule_vectors.json.
+ * lib/features/reminders/domain/reminder_config.dart; both are tested on test/fixtures/schedule_vectors.json.
  * Free of Android classes so that it runs in a plain JVM test.
  */
 data class Config(
@@ -36,10 +36,12 @@ data class Config(
 
     /**
      * What to do with an alarm planned for [planned] when alarms must be set again (reboot, app
-     * update, clock change, app start): a running interval carries on if it still makes sense.
+     * update, clock change, app start). One that is overdue but not too late still goes off, and a
+     * running interval carries on if it still makes sense.
      */
     fun resume(planned: Long?, now: Long, from: Long = now): Long? {
         val fresh = nextFire(from) ?: return null
+        if (planned != null && planned <= now && !isTooLate(planned, now)) return planned
         val keep = !fixedMode && planned != null && planned in (from + 1)..fresh &&
             pushOutOfQuiet(planned) == planned
         return if (keep) planned else fresh
@@ -80,6 +82,11 @@ data class Config(
         }
 
     companion object {
+        /** Ten minutes, plus the most an inexact alarm may lag while the phone is awake. */
+        private const val TOO_LATE = 11 * MINUTE
+
+        fun isTooLate(due: Long, now: Long) = now - due > TOO_LATE
+
         /** [j] is the decoded JSON of `ReminderConfig.toJson`; missing keys take its defaults. */
         fun from(j: Map<String, Any?>) = Config(
             enabled = j["enabled"] as? Boolean ?: true,

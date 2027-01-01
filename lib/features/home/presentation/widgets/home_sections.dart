@@ -119,10 +119,10 @@ class PermissionNotice extends StatelessWidget {
 
   static const _lines = {
     EnginePermission.notifications: 'الإشعارات مغلقة، فلن يظهر لك التذكير.',
-    EnginePermission.overlay: 'النافذة المنبثقة غير مسموحة بعد.',
-    EnginePermission.exactAlarm: 'قد يتأخر التذكير عن موعده.',
     EnginePermission.batteryUnrestricted:
         'توفير البطارية قد يوقف التذكير في الخلفية.',
+    EnginePermission.overlay: 'النافذة المنبثقة غير مسموحة بعد.',
+    EnginePermission.exactAlarm: 'قد يتأخر التذكير عن موعده.',
   };
 
   @override

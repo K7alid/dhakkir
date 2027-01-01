@@ -9,6 +9,7 @@ Dart interfaces live in `lib/features/reminders/domain` and `lib/core/audio`. Th
 - After firing, the next one is computed from the moment of firing. Changing settings reschedules from now.
 - Pause: nothing fires until `pausedUntil`; the next one is `nextFire(pausedUntil)`.
 - A reminder more than 10 minutes late (device asleep or off) is skipped, never replayed in a burst.
+  Android allows 11, because its backup alarm may itself come 10 minutes late.
 - Random order never repeats the previous reminder when more than one is selected. Sequential follows catalogue order.
 
 ## Android channels

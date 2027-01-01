@@ -38,10 +38,10 @@ class MainActivity : FlutterActivity() {
         intent.getStringExtra(REMINDER_ID)?.let { bridge?.openReminder(it) }
     }
 
-    /** Also runs after a permission dialog or settings page closes. */
+    /** Also runs after a permission dialog or settings page closes, which may allow exact alarms. */
     override fun onResume() {
         super.onResume()
-        bridge?.sendStatus()
+        Reminders.restore(this)
     }
 
     companion object {
