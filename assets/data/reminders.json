@@ -3,20 +3,86 @@
   {
    "id": "salawat",
    "prompt": "صلِّ على النبي ﷺ",
-   "text": "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبَيِّنَا مُحَمَّدٍ",
+   "text": "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبَيِّنَا مُحَمَّدٍ",
    "audio": "assets/audio/reminders/salawat.mp3"
   },
   {
    "id": "tasbih",
    "prompt": "سبِّح بحمد ربك",
-   "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+   "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
    "audio": "assets/audio/reminders/tasbih.mp3"
   },
   {
    "id": "istighfar",
    "prompt": "استغفر ربك",
-   "text": "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+   "text": "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
    "audio": "assets/audio/reminders/istighfar.mp3"
+  },
+  {
+   "id": "baqiyat",
+   "prompt": "أحبُّ الكلام إلى الله",
+   "text": "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلاَ إِلَهَ إِلاَّ اللَّهُ، وَاللَّهُ أَكْبَرُ",
+   "audio": "assets/audio/reminders/baqiyat.mp3"
+  },
+  {
+   "id": "kalimatan",
+   "prompt": "كلمتان ثقيلتان في الميزان",
+   "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحانَ اللَّهِ الْعَظِيمِ",
+   "audio": "assets/audio/reminders/kalimatan.mp3"
+  },
+  {
+   "id": "hawqala",
+   "prompt": "كنز من كنوز الجنة",
+   "text": "لاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللَّهِ",
+   "audio": "assets/audio/reminders/hawqala.mp3"
+  },
+  {
+   "id": "tahlil",
+   "prompt": "هلِّل",
+   "text": "لاَ إِلَهَ إِلاَّ اللَّهُ",
+   "audio": "assets/audio/reminders/tahlil.mp3"
+  },
+  {
+   "id": "subhanallah",
+   "prompt": "سبِّح الله",
+   "text": "سُبْحَانَ اللَّهِ",
+   "audio": "assets/audio/reminders/subhanallah.mp3"
+  },
+  {
+   "id": "takbir",
+   "prompt": "كبِّر ربك",
+   "text": "اللَّهُ أَكْبَرُ",
+   "audio": "assets/audio/reminders/takbir.mp3"
+  },
+  {
+   "id": "yunus",
+   "prompt": "دعوة ذي النون",
+   "text": "لاَ إِلَهَ إِلاَّ أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظّالِمِينَ",
+   "audio": "assets/audio/reminders/yunus.mp3"
+  },
+  {
+   "id": "hasbiya",
+   "prompt": "توكَّل على الله",
+   "text": "حَسْبِيَ اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ عَلَيهِ تَوَكَّلتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
+   "audio": "assets/audio/reminders/hasbiya.mp3"
+  },
+  {
+   "id": "hasbuna",
+   "prompt": "فوِّض أمرك إلى الله",
+   "text": "حَسْبُنا اللَّهُ وَنِعْمَ الْوَكِيلُ",
+   "audio": "assets/audio/reminders/hasbuna.mp3"
+  },
+  {
+   "id": "aanni",
+   "prompt": "استعِن بالله على ذكره",
+   "text": "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ، وَشُكْرِكَ، وَحُسْنِ عِبادَتِكَ",
+   "audio": "assets/audio/reminders/aanni.mp3"
+  },
+  {
+   "id": "istiadha",
+   "prompt": "استعِذ بالله",
+   "text": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+   "audio": "assets/audio/reminders/istiadha.mp3"
   }
  ]
 }

@@ -246,7 +246,10 @@ void Win32Window::SetChildContent(HWND content) {
   MoveWindow(content, frame.left, frame.top, frame.right - frame.left,
              frame.bottom - frame.top, true);
 
-  SetFocus(child_content_);
+  // Focusing the child would activate a window that must never be active.
+  if (!(GetWindowLongPtr(window_handle_, GWL_EXSTYLE) & WS_EX_NOACTIVATE)) {
+    SetFocus(child_content_);
+  }
 }
 
 RECT Win32Window::GetClientArea() {

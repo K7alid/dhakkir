@@ -46,8 +46,8 @@ class TrayManagerPlugin : public flutter::Plugin {
   std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> g_converter;
 
   flutter::PluginRegistrarWindows* registrar;
-  NOTIFYICONDATA nid;
-  NOTIFYICONIDENTIFIER niif;
+  NOTIFYICONDATA nid = {};
+  NOTIFYICONIDENTIFIER niif = {};
   // do create pop-up menu only once.
   HMENU hMenu = CreatePopupMenu();
   bool tray_icon_setted = false;
@@ -359,8 +359,20 @@ void TrayManagerPlugin::PopUpContextMenu(
   if (bringAppToFront) {
     SetForegroundWindow(hWnd);
   }
-  TrackPopupMenu(hMenu, TPM_BOTTOMALIGN | TPM_LEFTALIGN, static_cast<int>(x),
-                 static_cast<int>(y), 0, hWnd, NULL);
+  // dhakkir: the owner must be the foreground window, or the menu stays open
+  // when the user clicks elsewhere. An invisible owner does that without
+  // raising the main window.
+  HWND owner = CreateWindowEx(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0,
+                              0, 0, nullptr, nullptr, GetModuleHandle(nullptr),
+                              nullptr);
+  SetForegroundWindow(owner);
+  int id = TrackPopupMenu(
+      hMenu, TPM_BOTTOMALIGN | TPM_LEFTALIGN | TPM_RETURNCMD | TPM_NONOTIFY,
+      static_cast<int>(x), static_cast<int>(y), 0, owner, NULL);
+  DestroyWindow(owner);
+  if (id != 0) {
+    PostMessage(hWnd, WM_COMMAND, static_cast<WPARAM>(id), 0);
+  }
   result->Success(flutter::EncodableValue(true));
 }
 

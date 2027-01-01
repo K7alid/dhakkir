@@ -35,11 +35,15 @@ class DesktopHost with WindowListener {
     await windowManager.setMinimumSize(const Size(420, 640));
     await windowManager.setPreventClose(true);
     windowManager.addListener(this);
+    if (hidden) _controller.visible.value = false;
     // A second launch asks the running instance to come forward.
     _runner.setMethodCallHandler((call) async {
       if (call.method == 'activate') await _show();
     });
-    if (hidden) _controller.visible.value = false;
+    // That may have happened before the handler above existed.
+    if (hidden && await windowManager.isVisible()) {
+      _controller.visible.value = true;
+    }
 
     _tray = Tray(TrayActions(
       open: () => unawaited(_show()),
@@ -51,7 +55,9 @@ class DesktopHost with WindowListener {
       },
       quit: () => unawaited(_quit()),
     ));
-    await _tray.start();
+    // Never waited for: at login the tray host may be missing or not answer
+    // yet, and the app has to come up regardless.
+    unawaited(_tray.start().catchError((Object _) {}));
 
     final engine = _controller.engine;
     if (engine is DesktopEngine) {
@@ -76,19 +82,20 @@ class DesktopHost with WindowListener {
       _tray.setPaused(_controller.engine.status.value.pausedUntil != null));
 
   void _syncAutostart() {
-    // Nothing is installed behind the user's back before onboarding.
-    if (!_controller.onboarded) return;
     final wanted = _controller.config.launchAtStartup;
     if (wanted == _autostart) return;
     _autostart = wanted;
     unawaited(setLaunchAtStartup(wanted));
   }
 
+  Future<bool> get _trayAvailable => _tray.available
+      .timeout(const Duration(seconds: 2), onTimeout: () => false);
+
   /// Started hidden but no tray ever showed up: minimise, so that the app can
   /// still be reached. The tray host may lag behind at login.
   Future<void> _ensureReachable() async {
     for (var i = 0; i < 30; i++) {
-      if (await _tray.available) return;
+      if (await _trayAvailable) return;
       await Future<void>.delayed(const Duration(seconds: 1));
     }
     if (await windowManager.isVisible()) return;
@@ -105,7 +112,10 @@ class DesktopHost with WindowListener {
 
   Future<void> _hide() async {
     _controller.visible.value = false;
-    if (await _tray.available) {
+    final tray = await _trayAvailable;
+    // Opened again in the meantime.
+    if (_controller.visible.value) return;
+    if (tray) {
       await windowManager.hide();
     } else {
       await windowManager.minimize();

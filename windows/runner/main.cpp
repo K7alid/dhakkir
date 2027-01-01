@@ -82,6 +82,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::DispatchMessage(&msg);
   }
 
+  // Quitting from Dart leaves the window alive. Tear it down while it can still
+  // tell that its Flutter controller is gone.
+  window.Destroy();
+
   ::CoUninitialize();
   return EXIT_SUCCESS;
 }

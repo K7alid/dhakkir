@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tokens from docs/DESIGN.md. -->
+<resources>
+    <color name="ground">#F1F3F1</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="line">#D9DEDC</color>
+    <color name="ink">#14213A</color>
+    <color name="inkSoft">#5A667B</color>
+    <color name="primary">#22437F</color>
+    <color name="accent">#B9602F</color>
+</resources>

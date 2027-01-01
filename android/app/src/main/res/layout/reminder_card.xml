@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Always right to left. The outer padding leaves room for the shadow. -->
+<dev.dhakkir.dhakkir.SwipeFrame xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:layoutDirection="rtl"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/card"
+        android:elevation="8dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingLeft="4dp"
+            android:paddingTop="4dp"
+            android:paddingRight="20dp">
+
+            <TextView
+                android:id="@+id/prompt"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/primary"
+                android:textSize="13sp"/>
+
+            <ImageButton
+                android:id="@+id/close"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:selectableItemBackgroundBorderless"
+                android:contentDescription="@string/close"
+                android:src="@drawable/ic_close"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/dhikr"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:textColor="@color/ink"
+            android:textSize="24sp"/>
+
+        <TextView
+            android:id="@+id/quiet_hour"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="?android:selectableItemBackground"
+            android:gravity="center_vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/quiet_hour"
+            android:textColor="@color/inkSoft"
+            android:textSize="13sp"/>
+
+        <dev.dhakkir.dhakkir.DrainLine
+            android:id="@+id/drain"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"/>
+    </LinearLayout>
+</dev.dhakkir.dhakkir.SwipeFrame>

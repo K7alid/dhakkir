@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ذَكِّر</string>
+    <string name="channel_popup">التذكير على الشاشة</string>
+    <string name="channel_playing">أثناء تشغيل الصوت</string>
+    <string name="stop_sound">إيقاف الصوت</string>
+    <string name="quiet_hour">ساعة هدوء</string>
+    <string name="close">إغلاق</string>
+</resources>

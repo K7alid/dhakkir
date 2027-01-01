@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi' show DynamicLibrary, DynamicLibraryExtension, Void;
 import 'dart:io';
 import 'dart:math';
 
@@ -37,10 +38,17 @@ Future<PopupHandle?> _launchPopupProcess(String payload) async {
     p.stdout.drain<void>().ignore();
     p.stderr.drain<void>().ignore();
     return _ProcessPopup(p);
-  } on ProcessException {
+  } catch (_) {
     return null;
   }
 }
+
+/// glibc reads the timezone once per process; this makes it look again, so that
+/// fixed times and quiet hours follow a traveller.
+final void Function() _reloadTimezone = Platform.isLinux
+    ? DynamicLibrary.process()
+        .lookupFunction<Void Function(), void Function()>('tzset')
+    : () {};
 
 /// Scheduler living in the app process, which stays alive in the tray.
 ///
@@ -79,6 +87,13 @@ class DesktopEngine implements ReminderEngine {
   List<Reminder> _catalogue = const [];
   DateTime? _next;
   DateTime? _pausedUntil;
+
+  /// The due time of the last scheduled reminder.
+  DateTime? _rung;
+
+  /// Wall clock and timezone at the previous check.
+  DateTime? _seen;
+  Duration? _offset;
   String? _last;
   Timer? _periodic;
   Timer? _precise;
@@ -106,10 +121,18 @@ class DesktopEngine implements ReminderEngine {
 
   @override
   Future<void> apply(ReminderConfig config, List<Reminder> catalogue) async {
+    final old = _config;
     _config = config;
     _catalogue = catalogue;
     _reschedule();
     _periodic ??= Timer.periodic(checkEvery, (_) => _tick());
+    // What was just switched off also stops right now.
+    if (old == null) return;
+    if (old.enabled && !config.enabled) {
+      await _silence();
+    } else if (old.playSound && !config.playSound) {
+      await audio.stop();
+    }
   }
 
   @override
@@ -124,9 +147,10 @@ class DesktopEngine implements ReminderEngine {
   @override
   Future<void> pauseUntil(DateTime? until) async {
     final paused = until != null && until.isAfter(_now()) ? until : null;
-    await _setPaused(paused);
+    final saved = _setPaused(paused);
     _reschedule();
     if (paused != null) await _silence();
+    await saved;
   }
 
   @override
@@ -145,29 +169,67 @@ class DesktopEngine implements ReminderEngine {
 
   Future<void> _setPaused(DateTime? until) async {
     _pausedUntil = until;
+    await _save((prefs) => until == null
+        ? prefs.remove(_pausedKey)
+        : prefs.setInt(_pausedKey, until.millisecondsSinceEpoch));
+  }
+
+  /// A full disk must not cost a reminder.
+  Future<void> _save(Future<bool> Function(SharedPreferences) write) async {
     final prefs = _prefs;
     if (prefs == null) return;
-    if (until == null) {
-      await prefs.remove(_pausedKey);
-    } else {
-      await prefs.setInt(_pausedKey, until.millisecondsSinceEpoch);
-    }
+    try {
+      await write(prefs);
+    } catch (_) {}
   }
 
   DateTime? _compute(DateTime now) {
     final paused = _pausedUntil;
-    return _config?.nextFire(
-        paused != null && paused.isAfter(now) ? paused : now);
+    final from = paused != null && paused.isAfter(now) ? paused : now;
+    final next = _config?.nextFire(from);
+    // A clock corrected by a few seconds must not ring a fixed time twice.
+    if (next != null &&
+        _config?.mode == ReminderMode.fixedTimes &&
+        next == _rung &&
+        next.difference(from) <= maxLateness) {
+      return _config?.nextFire(next);
+    }
+    return next;
   }
 
   void _reschedule() {
-    _next = _compute(_now());
+    final now = _now();
+    _seen = now;
+    _offset = now.timeZoneOffset;
+    _next = _compute(now);
     _publish();
     _armPrecise();
   }
 
+  /// An exception escaping a periodic timer in the root zone ends it for good,
+  /// and with it every later reminder.
   void _tick() {
+    try {
+      _check();
+    } catch (e, stack) {
+      FlutterError.reportError(FlutterErrorDetails(
+          exception: e, stack: stack, library: 'dhakkir reminders'));
+    }
+  }
+
+  void _check() {
+    _reloadTimezone();
     final now = _now();
+    final seen = _seen;
+    _seen = now;
+    if (seen != null &&
+        _pausedUntil != null &&
+        seen.difference(now) > const Duration(minutes: 1)) {
+      // The clock was moved back: keep the length of the pause.
+      unawaited(_setPaused(_pausedUntil!.add(now.difference(seen))));
+    }
+    final moved = _offset != null && _offset != now.timeZoneOffset;
+    _offset = now.timeZoneOffset;
     final paused = _pausedUntil;
     if (paused != null && !now.isBefore(paused)) unawaited(_setPaused(null));
 
@@ -175,11 +237,15 @@ class DesktopEngine implements ReminderEngine {
     if (next != null) {
       // The clock was moved back: do not wait for the old wall-clock time.
       final candidate = _compute(now);
-      if (candidate != null && candidate.isBefore(next)) next = candidate;
+      if (candidate != null &&
+          (candidate.isBefore(next) || moved && now.isBefore(next))) {
+        next = candidate;
+      }
       _next = next;
     }
     if (next != null && !now.isBefore(next)) {
       final late = now.difference(next);
+      _rung = next;
       _next = _compute(now);
       if (late <= maxLateness) {
         final reminder = _pick();
@@ -226,13 +292,18 @@ class DesktopEngine implements ReminderEngine {
     final config = _config;
     if (config == null) return;
     _last = reminder.id;
-    await _prefs?.setString(_lastKey, reminder.id);
+    unawaited(_save((prefs) => prefs.setString(_lastKey, reminder.id)));
     _closePopup();
+    final serial = _popupSerial;
     if (config.playSound) {
-      await audio.play(reminder.audio, volume: config.volume);
+      try {
+        await audio.play(reminder.audio, volume: config.volume);
+      } catch (_) {
+        // The card still reminds.
+      }
     }
-    if (!config.showPopup) return;
-    final serial = ++_popupSerial;
+    // Paused, replaced or quit while the player was starting.
+    if (serial != _popupSerial || !config.showPopup) return;
     final popup = await _launch(base64Url.encode(utf8.encode(jsonEncode({
       'prompt': reminder.prompt,
       'text': reminder.text,

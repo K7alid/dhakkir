@@ -12,21 +12,23 @@ import 'popup_exit.dart';
 /// Entry point of the short-lived popup process. The native runner has already
 /// made the window frameless, unfocusable and (on Linux) transparent.
 Future<void> popupMain(List<String> args) async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final Map<String, Object?> data;
+  // Whatever happens to the animation or to the parent, no card is left over.
+  Timer(const Duration(minutes: 5), () => exit(popupTimedOut));
   try {
-    data = (jsonDecode(utf8.decode(base64Url.decode(args.first))) as Map)
+    WidgetsFlutterBinding.ensureInitialized();
+    final data = (jsonDecode(utf8.decode(base64Url.decode(args.first))) as Map)
         .cast<String, Object?>();
+    final app = _PopupApp(
+      prompt: data['prompt'] as String? ?? '',
+      text: data['text'] as String? ?? '',
+      seconds: (data['seconds'] as num?)?.toInt() ?? 8,
+      dark: data['dark'] as bool? ?? false,
+    );
+    await windowManager.ensureInitialized();
+    runApp(app);
   } catch (_) {
     exit(1);
   }
-  await windowManager.ensureInitialized();
-  runApp(_PopupApp(
-    prompt: data['prompt'] as String? ?? '',
-    text: data['text'] as String? ?? '',
-    seconds: (data['seconds'] as num?)?.toInt() ?? 8,
-    dark: data['dark'] as bool? ?? false,
-  ));
 }
 
 class _PopupApp extends StatefulWidget {

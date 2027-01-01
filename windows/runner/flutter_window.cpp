@@ -19,6 +19,21 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
 
+  // Before the view is attached: SetChildContent looks at the style.
+  if (kind_ == WindowKind::kPopup) {
+    HWND window = GetHandle();
+    ::SetWindowLongPtr(window, GWL_STYLE, WS_POPUP);
+    ::SetWindowLongPtr(window, GWL_EXSTYLE,
+                       WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
+    ::SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0,
+                   SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE |
+                       SWP_FRAMECHANGED);
+    // Rounded corners on Windows 11 (DWMWA_WINDOW_CORNER_PREFERENCE =
+    // DWMWCP_ROUND); ignored by older versions.
+    const int preference = 2;
+    ::DwmSetWindowAttribute(window, 33, &preference, sizeof(preference));
+  }
+
   RECT frame = GetClientArea();
 
   // The size here must match the window dimensions to avoid unnecessary surface
@@ -38,17 +53,6 @@ bool FlutterWindow::OnCreate() {
           &flutter::StandardMethodCodec::GetInstance());
 
   if (kind_ == WindowKind::kPopup) {
-    HWND window = GetHandle();
-    ::SetWindowLongPtr(window, GWL_STYLE, WS_POPUP);
-    ::SetWindowLongPtr(window, GWL_EXSTYLE,
-                       WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
-    ::SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0,
-                   SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE |
-                       SWP_FRAMECHANGED);
-    // Rounded corners on Windows 11 (DWMWA_WINDOW_CORNER_PREFERENCE =
-    // DWMWCP_ROUND); ignored by older versions.
-    const int preference = 2;
-    ::DwmSetWindowAttribute(window, 33, &preference, sizeof(preference));
     channel_->SetMethodCallHandler([this](const auto& call, auto result) {
       if (call.method_name() == "showPopup") {
         ::ShowWindow(GetHandle(), SW_SHOWNOACTIVATE);

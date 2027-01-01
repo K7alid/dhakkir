@@ -2,8 +2,13 @@ name: build
 
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   FLUTTER_VERSION: 3.35.7
@@ -12,7 +17,7 @@ jobs:
   linux:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -23,23 +28,26 @@ jobs:
       - run: flutter build linux --release
       # A tarball keeps the executable bit, which artifact uploads drop.
       - run: tar -czf dhakkir-linux-x64.tar.gz -C build/linux/x64/release/bundle .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: dhakkir-linux-x64
           path: dhakkir-linux-x64.tar.gz
           if-no-files-found: error
 
   windows:
-    runs-on: windows-latest
+    # Flutter 3.35 cannot drive the Visual Studio 2026 of windows-latest.
+    # Parked: run it by hand from the Actions tab.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
       - run: flutter build windows --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: dhakkir-windows-x64
           path: build/windows/x64/runner/Release
@@ -48,19 +56,38 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
+      - run: flutter build apk --release --split-per-abi
+      - uses: actions/upload-artifact@v6
         with:
           name: dhakkir-android
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-*-release.apk
           if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [linux, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+      - run: cd dist/dhakkir-windows-x64 && zip -qr ../dhakkir-windows-x64.zip .
+      - run: >
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
+          --verify-tag --generate-notes
+          dist/dhakkir-windows-x64.zip dist/dhakkir-linux-x64/* dist/dhakkir-android/*
+        env:
+          GH_TOKEN: ${{ github.token }}

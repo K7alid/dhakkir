@@ -43,3 +43,37 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Build output
+build/
+.gradle/
+.kotlin/
+.cxx/
+**/flutter/ephemeral/
+__pycache__/
+*.apk
+*.aab
+*.exe
+*.msix
+*.deb
+*.AppImage
+*.tar.gz
+*.zip
+
+# Signing keys, secrets, machine-local configuration
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+key.properties
+local.properties
+.env
+.env.*
+
+# IDE and editor files
+.vscode/
+.vs/
+*.code-workspace
+*~
+Thumbs.db
