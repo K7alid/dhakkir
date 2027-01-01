@@ -15,6 +15,8 @@
 
 ![نسخة سطح المكتب](docs/screenshots/desktop.png)
 
+<p align="center"><img src="docs/screenshots/android_popup.png" width="32%" alt="بطاقة التذكير فوق الشاشة الرئيسية والتطبيق مغلق"></p>
+
 ## ماذا يفعل
 
 - تذكير كل فترة (كل ١٥ دقيقة افتراضيًا) أو في أوقات ثابتة.
