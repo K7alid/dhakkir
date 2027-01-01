@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
-import 'package:dhakkir/core/app_controller.dart';
-import 'package:dhakkir/core/data/adhkar_repository.dart';
-import 'package:dhakkir/core/models/adhkar.dart';
-import 'package:dhakkir/core/models/reminder_config.dart';
-import 'package:dhakkir/core/services/audio_service.dart';
-import 'package:dhakkir/core/services/reminder_engine.dart';
-import 'package:dhakkir/ui/app.dart';
+import 'package:dhakkir/app/dependencies.dart';
+import 'package:dhakkir/features/reminders/domain/reminder.dart';
+import 'package:dhakkir/features/reminders/domain/reminder_config.dart';
+import 'package:dhakkir/core/audio/audio_service.dart';
+import 'package:dhakkir/features/reminders/domain/reminder_engine.dart';
+import 'package:dhakkir/app/app.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -74,10 +74,25 @@ Future<void> loadFonts() async {
   }
 }
 
-Future<AdhkarRepository> loadRepo() => AdhkarRepository.load();
+/// The content files, read once. Widget tests run on a fake clock, where
+/// loading anything that large from the root bundle never completes.
+class ContentBundle extends CachingAssetBundle {
+  static final _files = {
+    for (final name in ['adhkar', 'reminders'])
+      'assets/data/$name.json': File(
+        'assets/data/$name.json',
+      ).readAsStringSync(),
+  };
 
-Future<(AppController, FakeEngine, FakeAudio)> makeController(
-  AdhkarRepository repo, {
+  @override
+  Future<String> loadString(String key, {bool cache = true}) =>
+      SynchronousFuture(_files[key]!);
+
+  @override
+  Future<ByteData> load(String key) => throw UnimplementedError();
+}
+
+Future<(AppDependencies, FakeEngine, FakeAudio)> makeApp({
   EngineStatus status = const EngineStatus(),
   bool onboarded = true,
   ReminderConfig? config,
@@ -90,8 +105,8 @@ Future<(AppController, FakeEngine, FakeAudio)> makeController(
   });
   final engine = FakeEngine(status);
   final audio = FakeAudio();
-  final c = await AppController.create(
-    repo: repo,
+  final c = await AppDependencies.create(
+    assets: ContentBundle(),
     engine: engine,
     audio: audio,
   );
@@ -107,5 +122,5 @@ void setView(WidgetTester tester, Size size, {double textScale = 1}) {
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 }
 
-Widget app(AppController c) =>
-    AppScope(controller: c, child: const DhakkirApp());
+Widget app(AppDependencies deps) =>
+    deps.provideTo(DhakkirApp(visibility: deps.visibility));

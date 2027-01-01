@@ -2,31 +2,31 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import 'core/app_controller.dart';
-import 'core/data/adhkar_repository.dart';
-import 'platform/android/android_audio.dart';
-import 'platform/android/android_engine.dart';
-import 'platform/desktop/desktop_audio.dart';
-import 'platform/desktop/desktop_engine.dart';
-import 'platform/desktop/desktop_host.dart';
-import 'platform/desktop/popup_main.dart';
-import 'ui/app.dart';
+import 'package:dhakkir/app/app.dart';
+import 'package:dhakkir/app/dependencies.dart';
+import 'package:dhakkir/app/desktop/desktop_host.dart';
+import 'package:dhakkir/core/audio/android_audio.dart';
+import 'package:dhakkir/core/audio/desktop_audio.dart';
+import 'package:dhakkir/features/reminders/data/android_engine.dart';
+import 'package:dhakkir/features/reminders/data/desktop_engine.dart';
+import 'package:dhakkir/features/reminders/presentation/popup/popup_main.dart';
 
 Future<void> main(List<String> args) async {
   // The desktop popup card is a short-lived second process, see popup_main.dart.
   if (args.firstOrNull == '--popup') return popupMain(args.sublist(1));
 
   WidgetsFlutterBinding.ensureInitialized();
-  final repo = await AdhkarRepository.load();
-  final desktop = Platform.isLinux || Platform.isWindows;
-  final audio = desktop ? DesktopAudio() : AndroidAudio();
-  final controller = await AppController.create(
-    repo: repo,
-    audio: audio,
-    engine: desktop ? DesktopEngine(audio) : AndroidEngine(),
-  );
-  if (desktop) {
-    await DesktopHost.start(controller, hidden: args.contains('--hidden'));
+  final AppDependencies deps;
+  if (Platform.isAndroid) {
+    deps = await AppDependencies.create(
+      engine: AndroidEngine(),
+      audio: AndroidAudio(),
+    );
+  } else {
+    final audio = DesktopAudio();
+    final engine = DesktopEngine(audio);
+    deps = await AppDependencies.create(engine: engine, audio: audio);
+    await DesktopHost.start(deps, engine, hidden: args.contains('--hidden'));
   }
-  runApp(AppScope(controller: controller, child: const DhakkirApp()));
+  runApp(deps.provideTo(DhakkirApp(visibility: deps.visibility)));
 }

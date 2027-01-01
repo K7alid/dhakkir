@@ -1,25 +1,21 @@
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:dhakkir/core/data/adhkar_repository.dart';
-import 'package:flutter/services.dart';
+import 'package:dhakkir/features/adhkar/domain/adhkar_library.dart';
+import 'package:dhakkir/features/reminders/domain/reminder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Reads assets straight from the project folder.
-class _DiskBundle extends CachingAssetBundle {
-  @override
-  Future<ByteData> load(String key) async =>
-      ByteData.sublistView(File(key).readAsBytesSync());
-
-  @override
-  Future<String> loadString(String key, {bool cache = true}) async =>
-      utf8.decode(File(key).readAsBytesSync());
-}
+import 'ui_support.dart';
 
 void main() {
-  late AdhkarRepository repo;
+  late AdhkarLibrary library;
+  late List<Reminder> reminders;
 
-  setUpAll(() async => repo = await AdhkarRepository.load(_DiskBundle()));
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final (deps, _, _) = await makeApp();
+    library = deps.library.state.library;
+    reminders = deps.reminders.state.catalogue;
+  });
 
   void expectFile(String path) {
     final f = File(path);
@@ -27,22 +23,25 @@ void main() {
   }
 
   test('groups are unique, used, and resolve', () {
-    final ids = repo.groups.map((g) => g.id).toList();
+    final ids = library.groups.map((g) => g.id).toList();
     expect(ids.toSet().length, ids.length);
-    expect(repo.categories.map((c) => c.group).toSet(), ids.toSet());
+    expect(library.categories.map((c) => c.group).toSet(), ids.toSet());
   });
 
   test('categories and items are complete', () {
-    expect(repo.categories.length, 132);
-    expect(repo.categories.map((c) => c.id).toSet().length, 132);
-    expect(repo.category(AdhkarRepository.morningEveningId), isNotNull);
-    expect(repo.category(AdhkarRepository.sleepId), isNotNull);
+    expect(library.categories.length, 132);
+    expect(library.categories.map((c) => c.id).toSet().length, 132);
+    expect(library.category(AdhkarLibrary.morningEveningId), isNotNull);
+    expect(library.category(AdhkarLibrary.sleepId), isNotNull);
     var total = 0;
-    for (final c in repo.categories) {
+    for (final c in library.categories) {
       expect(c.title.trim(), isNotEmpty);
       expect(c.items, isNotEmpty);
-      expect(c.items.map((i) => i.id).toSet().length, c.items.length,
-          reason: 'category ${c.id}');
+      expect(
+        c.items.map((i) => i.id).toSet().length,
+        c.items.length,
+        reason: 'category ${c.id}',
+      );
       for (final i in c.items) {
         total++;
         expect(i.text.trim(), isNotEmpty, reason: '${c.id}/${i.id}');
@@ -54,14 +53,20 @@ void main() {
   });
 
   test('reminders are complete', () {
-    expect(repo.reminders.length, inInclusiveRange(12, 16));
-    expect(repo.reminders.map((r) => r.id).toSet().length,
-        repo.reminders.length);
-    for (final id in ['salawat', 'tasbih', 'istighfar']) {
-      expect(repo.reminder(id), isNotNull);
+    expect(reminders.map((r) => r.id).toSet().length, reminders.length);
+    // The ones the app was asked for by name.
+    expect(
+      reminders.map((r) => r.id),
+      containsAll([
+        'salli', 'salawat', 'subhanallah', 'alhamdulillah', 'takbir', //
+        'tahlil', 'astaghfirullah', 'hawqala', 'tasbih', 'azeem',
+      ]),
+    );
+    // A reminder says the dhikr itself, never how many times to repeat it.
+    for (final r in reminders) {
+      expect(r.text, isNot(contains(RegExp('مرة|مرات|مرّ|مَرّ|ثلاث|مائة'))));
     }
-    expect(repo.reminders.first.id, 'salawat');
-    for (final r in repo.reminders) {
+    for (final r in reminders) {
       expect(r.prompt.trim(), isNotEmpty);
       expect(r.text.trim(), isNotEmpty);
       expect(r.audio, 'assets/audio/reminders/${r.id}.mp3');

@@ -1,4 +1,4 @@
-import '../../../core/models/adhkar.dart';
+import 'package:dhakkir/features/adhkar/domain/adhkar.dart';
 
 class AdhkarLibrary {
   const AdhkarLibrary({required this.groups, required this.categories});
@@ -12,8 +12,10 @@ class AdhkarLibrary {
   AdhkarCategory? category(int id) =>
       categories.where((c) => c.id == id).firstOrNull;
 
-  List<AdhkarCategory> inGroup(String groupId) =>
-      [for (final c in categories) if (c.group == groupId) c];
+  List<AdhkarCategory> inGroup(String groupId) => [
+    for (final c in categories)
+      if (c.group == groupId) c,
+  ];
 }
 
 abstract class AdhkarLibraryRepository {

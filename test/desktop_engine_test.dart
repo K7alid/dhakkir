@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
-import 'package:dhakkir/core/models/adhkar.dart';
-import 'package:dhakkir/core/models/reminder_config.dart';
-import 'package:dhakkir/core/services/audio_service.dart';
-import 'package:dhakkir/platform/desktop/autostart.dart';
-import 'package:dhakkir/platform/desktop/desktop_engine.dart';
-import 'package:dhakkir/platform/desktop/popup_exit.dart';
+import 'package:dhakkir/features/reminders/domain/reminder.dart';
+import 'package:dhakkir/features/reminders/domain/reminder_config.dart';
+import 'package:dhakkir/core/audio/audio_service.dart';
+import 'package:dhakkir/app/desktop/autostart.dart';
+import 'package:dhakkir/features/reminders/data/desktop_engine.dart';
+import 'package:dhakkir/features/reminders/domain/popup_exit.dart';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,9 +50,10 @@ const _catalogue = [
 ];
 
 const _config = ReminderConfig(
-    reminderIds: ['a', 'b', 'c'],
-    intervalMinutes: 5,
-    quietEnabled: false);
+  reminderIds: ['a', 'b', 'c'],
+  intervalMinutes: 5,
+  quietEnabled: false,
+);
 
 void main() {
   late _Audio audio;
@@ -61,20 +62,24 @@ void main() {
   late DesktopEngine engine;
   late DateTime Function() now;
 
-  Future<void> start(WidgetTester t,
-      [ReminderConfig config = _config]) async {
+  Future<void> start(WidgetTester t, [ReminderConfig config = _config]) async {
     SharedPreferences.setMockInitialValues({});
     audio = _Audio();
     popups = [];
     jump = Duration.zero;
     now = () => t.binding.clock.now().toLocal().add(jump);
-    engine = DesktopEngine(audio, clock: () => now(), popup: (payload) async {
-      final p = _Popup((jsonDecode(utf8.decode(base64Url.decode(payload)))
-              as Map)
-          .cast<String, Object?>());
-      popups.add(p);
-      return p;
-    });
+    engine = DesktopEngine(
+      audio,
+      clock: () => now(),
+      popup: (payload) async {
+        final p = _Popup(
+          (jsonDecode(utf8.decode(base64Url.decode(payload))) as Map)
+              .cast<String, Object?>(),
+        );
+        popups.add(p);
+        return p;
+      },
+    );
     await engine.init();
     await engine.apply(config, _catalogue);
   }
@@ -86,8 +91,7 @@ void main() {
     expect(popups, isEmpty);
     await t.pump(const Duration(seconds: 1));
     expect(popups, hasLength(1));
-    expect(engine.status.value.nextFire,
-        due.add(const Duration(minutes: 5)));
+    expect(engine.status.value.nextFire, due.add(const Duration(minutes: 5)));
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(minutes: 5));
     }
@@ -124,8 +128,10 @@ void main() {
     await start(t);
     jump = const Duration(days: -1);
     await t.pump(DesktopEngine.checkEvery);
-    expect(engine.status.value.nextFire!.difference(now()),
-        const Duration(minutes: 5));
+    expect(
+      engine.status.value.nextFire!.difference(now()),
+      const Duration(minutes: 5),
+    );
     await engine.dispose();
   });
 
@@ -156,8 +162,7 @@ void main() {
     await t.pump();
     final until = engine.status.value.pausedUntil!;
     expect(until.difference(now()), const Duration(hours: 1));
-    expect(engine.status.value.nextFire,
-        until.add(const Duration(minutes: 5)));
+    expect(engine.status.value.nextFire, until.add(const Duration(minutes: 5)));
     final count = popups.length;
     await t.pump(const Duration(hours: 1));
     expect(popups, hasLength(count));
@@ -226,10 +231,12 @@ void main() {
     await start(t);
     final due = now().add(const Duration(minutes: 2));
     await engine.apply(
-        _config.copyWith(
-            mode: ReminderMode.fixedTimes,
-            fixedTimes: [due.hour * 60 + due.minute]),
-        _catalogue);
+      _config.copyWith(
+        mode: ReminderMode.fixedTimes,
+        fixedTimes: [due.hour * 60 + due.minute],
+      ),
+      _catalogue,
+    );
     await t.pump(const Duration(minutes: 2));
     expect(popups, hasLength(1));
     jump = const Duration(minutes: -3);
@@ -242,9 +249,9 @@ void main() {
     void zone(String name) {
       final key = 'TZ'.toNativeUtf8(), value = name.toNativeUtf8();
       DynamicLibrary.process().lookupFunction<
-          Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Int32),
-          int Function(Pointer<Utf8>, Pointer<Utf8>, int)>('setenv')(
-          key, value, 1);
+        Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Int32),
+        int Function(Pointer<Utf8>, Pointer<Utf8>, int)
+      >('setenv')(key, value, 1);
       calloc.free(key);
       calloc.free(value);
     }
@@ -253,19 +260,23 @@ void main() {
     await start(t);
     await t.pump(DesktopEngine.checkEvery);
     await engine.apply(
-        _config.copyWith(mode: ReminderMode.fixedTimes, fixedTimes: [780]),
-        _catalogue);
+      _config.copyWith(mode: ReminderMode.fixedTimes, fixedTimes: [780]),
+      _catalogue,
+    );
     zone('America/New_York');
     await t.pump(DesktopEngine.checkEvery);
     final next = engine.status.value.nextFire!;
     final local = DateTime.fromMicrosecondsSinceEpoch(
-        next.microsecondsSinceEpoch);
+      next.microsecondsSinceEpoch,
+    );
     expect((local.hour, local.minute), (13, 0));
     await engine.dispose();
   }, skip: !Platform.isLinux);
 
   test('autostart entry quotes the path and starts hidden', () {
-    expect(autostartEntry('/opt/my apps/100%/dhakkir'),
-        contains('Exec="/opt/my apps/100%%/dhakkir" --hidden'));
+    expect(
+      autostartEntry('/opt/my apps/100%/dhakkir'),
+      contains('Exec="/opt/my apps/100%%/dhakkir" --hidden'),
+    );
   });
 }

@@ -1,8 +1,9 @@
-import 'package:dhakkir/core/data/adhkar_repository.dart';
-import 'package:dhakkir/core/models/reminder_config.dart';
-import 'package:dhakkir/core/services/reminder_engine.dart';
-import 'package:dhakkir/ui/art/sky.dart';
-import 'package:dhakkir/ui/reader/reader_screen.dart';
+import 'package:dhakkir/features/adhkar/domain/adhkar_library.dart';
+import 'package:dhakkir/features/reminders/domain/reminder_config.dart';
+import 'package:dhakkir/features/reminders/domain/reminder_engine.dart';
+import 'package:dhakkir/core/art/sky.dart';
+import 'package:dhakkir/features/adhkar/presentation/screens/reader_screen.dart';
+import 'package:dhakkir/features/reminders/domain/reminder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,10 +11,13 @@ import 'ui_support.dart';
 
 /// Overflow is reported as an exception, so walking the screens is the test.
 void main() {
-  late AdhkarRepository repo;
+  late AdhkarLibrary library;
+  late List<Reminder> reminders;
   setUpAll(() async {
     await loadFonts();
-    repo = await loadRepo();
+    final (deps, _, _) = await makeApp();
+    library = deps.library.state.library;
+    reminders = deps.reminders.state.catalogue;
   });
 
   const permissions = {
@@ -41,11 +45,10 @@ void main() {
   ]) {
     testWidgets('nothing overflows: $name', (t) async {
       setView(t, size, textScale: scale);
-      final (c, _, _) = await makeController(
-        repo,
+      final (c, _, _) = await makeApp(
         config: ReminderConfig(
           intervalMinutes: 95,
-          reminderIds: [for (final r in repo.reminders) r.id],
+          reminderIds: [for (final r in reminders) r.id],
         ),
         prefs: {
           'favorites': ['1', '5'],
@@ -61,12 +64,17 @@ void main() {
         await t.tap(find.text(tab).last);
         await sweep(t);
       }
-      await c.updateConfig(c.config.copyWith(mode: ReminderMode.fixedTimes));
+      await c.reminders.update(
+        c.reminders.state.config.copyWith(mode: ReminderMode.fixedTimes),
+      );
       await t.tap(find.text('التذكير').last);
       await sweep(t);
 
       for (final id in [1, 5]) {
-        openReader(t.element(find.byType(Scaffold).first), repo.category(id)!);
+        openReader(
+          t.element(find.byType(Scaffold).first),
+          library.category(id)!,
+        );
         await sweep(t);
         await t.tap(find.byTooltip('رجوع'));
         await t.pumpAndSettle();
@@ -76,8 +84,7 @@ void main() {
 
   testWidgets('nothing overflows: onboarding on a small phone', (t) async {
     setView(t, const Size(360, 640), textScale: 1.3);
-    final (c, _, _) = await makeController(
-      repo,
+    final (c, _, _) = await makeApp(
       onboarded: false,
       status: const EngineStatus(permissions: permissions),
     );

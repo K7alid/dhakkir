@@ -1,12 +1,13 @@
-import 'package:dhakkir/core/data/adhkar_repository.dart';
-import 'package:dhakkir/core/models/reminder_config.dart';
-import 'package:dhakkir/core/services/reminder_engine.dart';
-import 'package:dhakkir/ui/clock.dart';
-import 'package:dhakkir/ui/home/journey.dart';
-import 'package:dhakkir/ui/library/search.dart';
-import 'package:dhakkir/ui/reader/counter_arch.dart';
-import 'package:dhakkir/ui/reader/dhikr_page.dart';
-import 'package:dhakkir/ui/reader/reader_screen.dart';
+import 'package:dhakkir/features/adhkar/domain/adhkar_library.dart';
+import 'package:dhakkir/features/reminders/domain/reminder_config.dart';
+import 'package:dhakkir/features/reminders/domain/reminder_engine.dart';
+import 'package:dhakkir/core/widgets/clock.dart';
+import 'package:dhakkir/features/reminders/domain/journey.dart';
+import 'package:dhakkir/features/adhkar/domain/search_adhkar.dart';
+import 'package:dhakkir/features/adhkar/presentation/widgets/counter_arch.dart';
+import 'package:dhakkir/features/adhkar/presentation/widgets/dhikr_page.dart';
+import 'package:dhakkir/features/adhkar/presentation/screens/reader_screen.dart';
+import 'package:dhakkir/features/reminders/domain/reminder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,17 +15,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'ui_support.dart';
 
 void main() {
-  late AdhkarRepository repo;
+  late AdhkarLibrary library;
+  late List<Reminder> reminders;
   setUpAll(() async {
     await loadFonts();
-    repo = await loadRepo();
+    final (deps, _, _) = await makeApp();
+    library = deps.library.state.library;
+    reminders = deps.reminders.state.catalogue;
   });
 
   testWidgets('tapping counts down, then moves to the next dhikr', (t) async {
     setView(t, const Size(412, 915));
-    final (c, _, _) = await makeController(repo);
+    final (c, _, _) = await makeApp();
     await t.pumpWidget(app(c));
-    final category = repo.categories.firstWhere(
+    final category = library.categories.firstWhere(
       (c) => c.items
           .take(c.items.length - 1)
           .any((d) => d.count > 1 && d.count < 12),
@@ -62,7 +66,7 @@ void main() {
 
   testWidgets('choosing an interval reschedules at once', (t) async {
     setView(t, const Size(412, 915));
-    final (c, engine, _) = await makeController(repo);
+    final (c, engine, _) = await makeApp();
     await t.pumpWidget(app(c));
     await t.tap(find.text('التذكير').last);
     await t.pumpAndSettle();
@@ -77,8 +81,7 @@ void main() {
 
   testWidgets('onboarding adjusts reminders that already run', (t) async {
     setView(t, const Size(412, 915));
-    final (c, engine, _) = await makeController(
-      repo,
+    final (c, engine, _) = await makeApp(
       onboarded: false,
       status: const EngineStatus(
         permissions: {EnginePermission.notifications: false},
@@ -97,13 +100,12 @@ void main() {
     expect(engine.requested, [EnginePermission.notifications]);
     await t.tap(find.text('تم'));
     await t.pumpAndSettle();
-    expect(c.onboarded, isTrue);
+    expect(c.settings.state.onboarded, isTrue);
   });
 
   testWidgets('home fires, pauses and opens a reminder', (t) async {
     setView(t, const Size(412, 915));
-    final (c, engine, audio) = await makeController(
-      repo,
+    final (c, engine, audio) = await makeApp(
       status: EngineStatus(
         nextFire: DateTime.now().add(const Duration(minutes: 9)),
       ),
@@ -118,17 +120,16 @@ void main() {
     await t.pumpAndSettle();
     expect(engine.status.value.pausedUntil, isNull);
 
-    engine.opens.add(repo.reminders.first.id);
+    engine.opens.add(reminders.first.id);
     await t.pumpAndSettle();
-    expect(find.text(repo.reminders.first.text), findsOneWidget);
+    expect(find.text(reminders.first.text), findsOneWidget);
     await t.tap(find.text('استماع'));
-    expect(audio.playing.value, repo.reminders.first.audio);
+    expect(audio.playing.value, reminders.first.audio);
   });
 
   testWidgets('a hidden window stops the clock', (t) async {
     setView(t, const Size(412, 915));
-    final (c, _, _) = await makeController(
-      repo,
+    final (c, _, _) = await makeApp(
       status: EngineStatus(
         nextFire: DateTime.now().add(const Duration(minutes: 9)),
       ),
@@ -145,7 +146,7 @@ void main() {
       await t.pump(const Duration(seconds: 1));
     }
     expect(beats, greaterThanOrEqualTo(3));
-    c.visible.value = false;
+    c.visibility.value = false;
     await t.pump();
     beats = 0;
     await t.pump(const Duration(minutes: 1));
@@ -154,13 +155,13 @@ void main() {
   });
 
   test('search ignores tashkeel and letter variants', () {
-    final index = SearchIndex(repo);
+    final index = SearchIndex(library.categories);
     final plain = index.find('سبحان الله');
     expect(plain.adhkar, isNotEmpty);
     expect(index.find('سُبْحَانَ اللَّهِ').adhkar.length, plain.adhkar.length);
     expect(
       index.find('اذكار النوم').categories.map((c) => c.id),
-      contains(AdhkarRepository.sleepId),
+      contains(AdhkarLibrary.sleepId),
     );
     // The highlighted stretch is the original, marks and all.
     final f = Folded('قُلْ هُوَ اللَّهُ أَحَدٌ');
