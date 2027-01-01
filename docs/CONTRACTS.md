@@ -1,6 +1,6 @@
 # Contracts
 
-Dart interfaces live in `lib/core`. They are the boundary between UI and platform code.
+Dart interfaces live in `lib/features/reminders/domain` and `lib/core/audio`. They are the boundary between the app and platform code.
 
 ## Scheduling rules
 `ReminderConfig.nextFire(from)` is the reference. Kotlin mirrors it; both run `test/fixtures/schedule_vectors.json`.

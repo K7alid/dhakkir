@@ -121,6 +121,9 @@ def build_adhkar(source, root):
                 said = note_count(note)
                 if said and said != count:
                     mismatches.append((name, cid, count, note))
+                    # The dhikr's own words decide. «ثلاثا وثلاثين» and the like
+                    # sit inside a longer text and never reach this note.
+                    count = said
                 item = {'id': i['id'], 'text': text, 'count': count,
                         'audio': f'assets/audio/adhkar/{name}.mp3'}
                 if note:
@@ -148,22 +151,31 @@ def encode_long(src, dst):
 
 LONG_RATE = '32k'
 
+# Short clips from rn0x/altaqwaa-android (GPL-3.0), kept here because they are
+# not part of the Hisn al-Muslim recordings.
+CLIPS = Path(__file__).resolve().parent / 'clips'
+
 # (id, source recording, start s, end s, first words, last words, prompt)
 # The cut points sit in pauses of the recording. The words are given without
 # diacritics only to locate them: the stored text is sliced from the source.
 REMINDERS = [
+    ('salli', CLIPS / 'salli_ala_muhammad.mp3', 0, 4.86, None, 'صَلِّ عَلَى مُحَمَّدٍ', 'صلِّ على النبي ﷺ'),
     ('salawat', '98', 0.75, 4.75, 'اللهم', 'محمد', 'صلِّ على النبي ﷺ'),
-    ('tasbih', '91', 0.10, 3.10, 'سبحان', 'وبحمده', 'سبِّح بحمد ربك'),
-    ('istighfar', '96', 0.72, 4.35, 'أستغفر', 'إليه', 'استغفر ربك'),
-    ('baqiyat', '261', 7.72, 15.98, 'سبحان الله، والحمد', 'أكبر', 'أحبُّ الكلام إلى الله'),
-    ('kalimatan', '256', 13.50, 18.97, 'سبحان الله وبحمده', 'العظيم', 'كلمتان ثقيلتان في الميزان'),
-    ('hawqala', '260', 17.17, 20.75, 'لا حول', 'بالله', 'كنز من كنوز الجنة'),
-    ('tahlil', '245', 3.80, 7.35, 'لا إله', 'الله', 'هلِّل'),
     ('subhanallah', '240', 5.45, 6.88, 'سبحان', 'الله', 'سبِّح الله'),
+    ('alhamdulillah', '206', 26.60, 28.72, 'الحمد لله،', 'لله', 'احمد الله'),
     ('takbir', '241', 0.00, 1.95, 'الله', 'أكبر', 'كبِّر ربك'),
+    ('tahlil', '245', 3.80, 7.35, 'لا إله', 'الله', 'هلِّل'),
+    ('astaghfirullah', '66', 8.75, 10.60, 'أستغفر', 'الله', 'استغفر ربك'),
+    ('hawqala', '260', 17.17, 20.75, 'لا حول', 'بالله', 'كنز من كنوز الجنة'),
+    ('tasbih', '91', 0.10, 3.10, 'سبحان', 'وبحمده', 'سبِّح بحمد ربك'),
+    ('azeem', '256', 16.36, 18.97, 'سبحان الله العظيم', 'العظيم', 'سبِّح ربك العظيم'),
+    ('kalimatan', '256', 13.50, 18.97, 'سبحان الله وبحمده', 'العظيم', 'كلمتان ثقيلتان في الميزان'),
+    ('istighfar', '96', 0, 3.32, 'أستغفر', 'إليه', 'استغفر ربك وتب إليه',
+     CLIPS / 'astaghfirullah_wa_atubu_ilayh.mp3'),
+    ('baqiyat', '261', 7.72, 15.98, 'سبحان الله، والحمد', 'أكبر', 'أحبُّ الكلام إلى الله'),
+    ('hasbuna', '128', 0.00, 3.75, 'حسبنا', 'الوكيل', 'فوِّض أمرك إلى الله'),
     ('yunus', '124', 0.40, 7.01, 'لا إله', 'الظالمين', 'دعوة ذي النون'),
     ('hasbiya', '83', 0.70, 7.70, 'حسبي', 'العظيم', 'توكَّل على الله'),
-    ('hasbuna', '128', 0.00, 3.75, 'حسبنا', 'الوكيل', 'فوِّض أمرك إلى الله'),
     ('aanni', '59', 1.15, 6.04, 'اللهم', 'عبادتك', 'استعِن بالله على ذكره'),
     ('istiadha', '97', 0.45, 5.70, 'أعوذ', 'خلق', 'استعِذ بالله'),
 ]
@@ -229,12 +241,14 @@ def build_reminders(source, raw, root, audio):
     out.mkdir(parents=True, exist_ok=True)
     entries = []
     with tempfile.TemporaryDirectory() as tmp:
-        for rid, name, start, end, first, last, prompt in REMINDERS:
+        for rid, name, start, end, first, last, prompt, *clip in REMINDERS:
+            # Without `first` the line is a nudge, not a dhikr from the source.
             entries.append({'id': rid, 'prompt': prompt,
-                            'text': slice_source(texts[name], first, last),
+                            'text': slice_source(texts[name], first, last) if first else last,
                             'audio': f'assets/audio/reminders/{rid}.mp3'})
             if audio:
-                encode_reminder(raw / f'{name}.mp3', out / f'{rid}.mp3', start, end, tmp)
+                src = clip[0] if clip else name if isinstance(name, Path) else raw / f'{name}.mp3'
+                encode_reminder(src, out / f'{rid}.mp3', start, end, tmp)
     for stale in out.glob('*.mp3'):
         if stale.stem not in {e['id'] for e in entries}:
             stale.unlink()

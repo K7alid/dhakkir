@@ -22,7 +22,7 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev dpkg-dev
       - run: flutter pub get
       - run: flutter test
       - run: flutter build linux --release
@@ -32,6 +32,12 @@ jobs:
         with:
           name: dhakkir-linux-x64
           path: dhakkir-linux-x64.tar.gz
+          if-no-files-found: error
+      - run: packaging/linux/build_deb.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dhakkir-deb
+          path: build/installer/*.deb
           if-no-files-found: error
 
   windows:
@@ -84,10 +90,9 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           path: dist
-      - run: cd dist/dhakkir-windows-x64 && zip -qr ../dhakkir-windows-x64.zip .
       - run: >
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
           --verify-tag --generate-notes
-          dist/dhakkir-windows-x64.zip dist/dhakkir-linux-x64/* dist/dhakkir-android/*
+          dist/dhakkir-linux-x64/* dist/dhakkir-deb/* dist/dhakkir-android/*
         env:
           GH_TOKEN: ${{ github.token }}

@@ -80,7 +80,9 @@ class SettingsScreen extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       Text(
-        'نصوص الأذكار من كتاب «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني.',
+        'نصوص الأذكار من كتاب «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني، '
+        'وتسجيلاتها من موقع hisnmuslim.com، وبعض مقاطع التذكير من تطبيق «التقوى» '
+        'مفتوح المصدر.',
         style: uiText(14, color: t.inkSoft, height: 1.8),
       ),
       Align(

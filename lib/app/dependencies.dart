@@ -1,13 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:dhakkir/core/audio/audio_cubit.dart';
 import 'package:dhakkir/core/audio/audio_service.dart';
 import 'package:dhakkir/core/lifecycle/app_visibility.dart';
 import 'package:dhakkir/core/settings/prefs_settings_repository.dart';
 import 'package:dhakkir/core/settings/settings_cubit.dart';
+import 'package:dhakkir/core/storage/preferences.dart';
 import 'package:dhakkir/features/adhkar/data/asset_adhkar_repository.dart';
 import 'package:dhakkir/features/adhkar/presentation/cubit/library_cubit.dart';
 import 'package:dhakkir/features/reminders/data/asset_reminder_repository.dart';
@@ -38,7 +38,7 @@ class AppDependencies {
     AssetBundle? assets,
   }) async {
     final bundle = assets ?? rootBundle;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await openPreferences();
     final reminders = RemindersCubit(
       AssetReminderRepository(bundle, prefs),
       engine,

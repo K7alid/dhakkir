@@ -6,9 +6,14 @@
 
 [English](#english)
 
-<!-- صورة: docs/screenshots/home.png -->
-<!-- صورة: docs/screenshots/reader.png -->
-<!-- صورة: docs/screenshots/reminders.png -->
+<p>
+  <img src="docs/screenshots/home.png" width="24%" alt="الشاشة الرئيسية نهارًا">
+  <img src="docs/screenshots/home_night.png" width="24%" alt="الشاشة الرئيسية ليلًا">
+  <img src="docs/screenshots/reader.png" width="24%" alt="قراءة الأذكار مع العداد">
+  <img src="docs/screenshots/reminders.png" width="24%" alt="إعدادات التذكير">
+</p>
+
+![نسخة سطح المكتب](docs/screenshots/desktop.png)
 
 ## ماذا يفعل
 
@@ -33,7 +38,9 @@
 
 **أندرويد:** افتح ملف `apk` على الهاتف واسمح بالتثبيت من هذا المصدر.
 
-**لينكس (x64):**
+**لينكس (Ubuntu / Debian):** نزّل ملف `deb` ثم `sudo apt install ./dhakkir_*.deb`.
+
+**لينكس (x64، أي توزيعة):**
 
 ```bash
 mkdir -p ~/.local/opt/dhakkir
@@ -43,9 +50,7 @@ tar -xzf dhakkir-linux-x64.tar.gz -C ~/.local/opt/dhakkir
 
 لتشغيل الصوت يلزم أحد هذه الأوامر: `pw-play` أو `paplay` أو `gst-play-1.0` أو `ffplay`. وفي GNOME تحتاج أيقونة النظام إلى إضافة AppIndicator. إذا نقلت المجلد فافتح التطبيق مرة ليتحدث مسار التشغيل التلقائي.
 
-**ويندوز (x64):** فك ضغط المجلد كاملًا في مكان دائم ثم شغّل `dhakkir.exe`.
-
-نسخة ويندوز يبنيها CI، **ولم تُجرَّب بعد على جهاز ويندوز حقيقي**.
+**ويندوز:** الكود موجود لكن لم يُجرَّب بعد على جهاز حقيقي، فلا توجد نسخة جاهزة الآن. يمكن بناؤها من المصدر.
 
 ## التثبيت من المصدر
 
@@ -83,17 +88,18 @@ adb install build/app/outputs/flutter-apk/app-release.apk
 
 ## خريطة المشروع
 
+البنية Clean Architecture مقسّمة حسب الـ features مع Cubit، والقواعد كاملة في [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 | المسار | المحتوى |
 |---|---|
-| `lib/core` | النماذج، البيانات، منطق الجدولة، وواجهات الخدمات |
-| `lib/ui` | الواجهة |
-| `lib/platform/desktop` | المحرك والصوت والبطاقة والأيقونة في ويندوز ولينكس |
-| `lib/platform/android` | الجسر إلى أندرويد |
+| `lib/app` | تجميع التطبيق: الاعتماديات، والتنقل، ونافذة سطح المكتب وأيقونته |
+| `lib/core` | المشترك بين كل الأجزاء: المظهر، والرسم، والصوت، والمكونات |
+| `lib/features` | `reminders` و`adhkar` و`home` و`onboarding` و`settings`، وفي كل منها `domain` و`data` و`presentation` |
 | `android`، `linux`، `windows` | الأكواد الأصلية لكل نظام |
 | `assets` | النصوص والأصوات والخطوط |
-| `tool` | أدوات بناء المحتوى |
-| `test` | الاختبارات، ومنها حالات الجدولة المشتركة |
-| `docs` | [العقود](docs/CONTRACTS.md)، [التصميم](docs/DESIGN.md)، [المصادر](docs/SOURCES.md) |
+| `tool` | بناء المحتوى وصور هذه الصفحة |
+| `test` | الاختبارات، ومنها ما يمنع كسر قواعد البنية |
+| `docs` | [البنية](docs/ARCHITECTURE.md)، [العقود](docs/CONTRACTS.md)، [التصميم](docs/DESIGN.md)، [المصادر](docs/SOURCES.md) |
 
 ## المساهمة
 
@@ -101,7 +107,7 @@ adb install build/app/outputs/flutter-apk/app-release.apk
 
 ## حدود معروفة
 
-- نسخة ويندوز لم تُجرَّب على جهاز حقيقي.
+- ويندوز مؤجل: الكود موجود ولم يُجرَّب.
 - موعد التذكير في أندرويد يتأثر بالأذونات وبسياسة البطارية لدى الشركة المصنعة.
 - لا توجد نسخة لـ iOS أو macOS.
 - واجهة التطبيق بالعربية.
@@ -119,10 +125,10 @@ Dhakkir is an open-source Flutter app for Android, Windows and Linux. It says sh
 
 **Background.** On Android the system schedules the reminders, so the app need not stay open; grant the notification, exact alarm, overlay and battery permissions it asks for. Some vendors still kill background apps. On Windows and Linux, closing the window hides the app in the tray; quit from the tray menu. It can start hidden at login.
 
-**Install from [Releases](https://github.com/K7alid/dhakkir/releases).** Android: open the APK. Linux: extract the tarball and run `dhakkir`; sound needs `pw-play`, `paplay`, `gst-play-1.0` or `ffplay`, and GNOME needs the AppIndicator extension for the tray icon. Windows: extract the whole folder and run `dhakkir.exe`.
+**Install from [Releases](https://github.com/K7alid/dhakkir/releases).** Android: open the APK. Linux: extract the tarball and run `dhakkir`; sound needs `pw-play`, `paplay`, `gst-play-1.0` or `ffplay`, and GNOME needs the AppIndicator extension for the tray icon. On Debian and Ubuntu, install the `.deb`. Windows has no ready build yet.
 
 **Build from source** with Flutter 3.35.7: `flutter pub get`, then `flutter build apk --release`, `flutter build linux --release` or `flutter build windows --release`. Linux needs `clang cmake ninja-build pkg-config libgtk-3-dev`.
 
-**Known limits.** The Windows build comes from CI and has not been tested on a real Windows machine. The APK is signed with the debug key. No iOS or macOS version.
+**Known limits.** Windows is on hold: the code is there but untested. The APK is signed with the debug key. No iOS or macOS version.
 
 **Licence.** Code: GPL-3.0-or-later. The Hisn al-Muslim text and recordings are not covered; see [NOTICE.md](NOTICE.md).
