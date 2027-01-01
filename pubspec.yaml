@@ -1,0 +1,42 @@
+name: dhakkir
+description: "ذَكِّر: تذكير صوتي بالأذكار وحصن المسلم كاملًا، يعمل في الخلفية."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  dbus: ^0.7.15
+  ffi: ^2.2.0
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  shared_preferences: ^2.5.5
+  tray_manager:
+    path: third_party/tray_manager
+  window_manager: ^0.5.2
+  xdg_status_notifier_item: ^0.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/
+    - assets/audio/reminders/
+    - assets/audio/adhkar/
+    - assets/icon/
+  fonts:
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
+    - family: ReadexPro
+      fonts:
+        - asset: assets/fonts/ReadexPro.ttf

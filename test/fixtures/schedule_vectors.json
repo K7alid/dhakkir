@@ -1,0 +1,19 @@
+[
+  {"name": "plain interval", "config": {"intervalMinutes": 15, "quietEnabled": false}, "from": "2027-01-01T10:00:00", "expected": "2027-01-01T10:15:00"},
+  {"name": "interval keeps seconds", "config": {"intervalMinutes": 5, "quietEnabled": false}, "from": "2027-01-01T10:00:42", "expected": "2027-01-01T10:05:42"},
+  {"name": "interval crosses midnight", "config": {"intervalMinutes": 30, "quietEnabled": false}, "from": "2027-01-31T23:45:00", "expected": "2027-02-01T00:15:00"},
+  {"name": "pushed out of quiet before midnight", "config": {"intervalMinutes": 30, "quietEnabled": true, "quietStart": 1380, "quietEnd": 360}, "from": "2027-01-01T22:45:00", "expected": "2027-01-02T06:00:00"},
+  {"name": "pushed out of quiet after midnight", "config": {"intervalMinutes": 30, "quietEnabled": true, "quietStart": 1380, "quietEnd": 360}, "from": "2027-01-02T02:00:00", "expected": "2027-01-02T06:00:00"},
+  {"name": "quiet end is exclusive", "config": {"intervalMinutes": 30, "quietEnabled": true, "quietStart": 1380, "quietEnd": 360}, "from": "2027-01-02T05:30:00", "expected": "2027-01-02T06:00:00"},
+  {"name": "quiet start is inclusive", "config": {"intervalMinutes": 60, "quietEnabled": true, "quietStart": 780, "quietEnd": 840}, "from": "2027-01-01T12:00:00", "expected": "2027-01-01T14:00:00"},
+  {"name": "daytime quiet not wrapping", "config": {"intervalMinutes": 10, "quietEnabled": true, "quietStart": 780, "quietEnd": 840}, "from": "2027-01-01T14:00:00", "expected": "2027-01-01T14:10:00"},
+  {"name": "quiet with equal bounds is off", "config": {"intervalMinutes": 10, "quietEnabled": true, "quietStart": 600, "quietEnd": 600}, "from": "2027-01-01T09:55:00", "expected": "2027-01-01T10:05:00"},
+  {"name": "fixed time later today", "config": {"mode": "fixedTimes", "fixedTimes": [480, 780, 1140]}, "from": "2027-01-01T09:00:00", "expected": "2027-01-01T13:00:00"},
+  {"name": "fixed time rolls to tomorrow", "config": {"mode": "fixedTimes", "fixedTimes": [480, 780, 1140]}, "from": "2027-01-01T20:00:00", "expected": "2027-01-02T08:00:00"},
+  {"name": "fixed time is strictly after", "config": {"mode": "fixedTimes", "fixedTimes": [480]}, "from": "2027-01-01T08:00:00", "expected": "2027-01-02T08:00:00"},
+  {"name": "fixed times ignore quiet hours", "config": {"mode": "fixedTimes", "fixedTimes": [1410], "quietEnabled": true, "quietStart": 1380, "quietEnd": 360}, "from": "2027-01-01T20:00:00", "expected": "2027-01-01T23:30:00"},
+  {"name": "unsorted fixed times", "config": {"mode": "fixedTimes", "fixedTimes": [1140, 480, 780]}, "from": "2027-01-01T07:00:00", "expected": "2027-01-01T08:00:00"},
+  {"name": "no fixed times", "config": {"mode": "fixedTimes", "fixedTimes": []}, "from": "2027-01-01T07:00:00", "expected": null},
+  {"name": "disabled", "config": {"enabled": false}, "from": "2027-01-01T07:00:00", "expected": null},
+  {"name": "nothing selected", "config": {"reminderIds": []}, "from": "2027-01-01T07:00:00", "expected": null}
+]

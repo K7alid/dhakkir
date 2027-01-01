@@ -1,0 +1,22 @@
+{
+ "reminders": [
+  {
+   "id": "salawat",
+   "prompt": "صلِّ على النبي ﷺ",
+   "text": "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبَيِّنَا مُحَمَّدٍ",
+   "audio": "assets/audio/reminders/salawat.mp3"
+  },
+  {
+   "id": "tasbih",
+   "prompt": "سبِّح بحمد ربك",
+   "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+   "audio": "assets/audio/reminders/tasbih.mp3"
+  },
+  {
+   "id": "istighfar",
+   "prompt": "استغفر ربك",
+   "text": "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+   "audio": "assets/audio/reminders/istighfar.mp3"
+  }
+ ]
+}
